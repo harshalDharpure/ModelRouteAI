@@ -1,16 +1,14 @@
 # InferOS
 
-A platform for serving and measuring AI model inference.
+Explore an illustrative model routing decision for available hardware.
 
-> **Status: planned.** This repository is a starting point. It does not yet contain a working application, model, tests, or a live deployment.
+> **Status: local interview prototype.** Routing simulator only: no model inference, GPU telemetry, throughput measurement, or actual resource reservation.
 
-## First milestone
+## Run locally
 
-Implement an inference gateway, model availability checks, and reproducible benchmarks.
+Requires Python 3.10 or newer and no external dependencies. Run `python app.py`, then open http://127.0.0.1:8000. Run `python -m unittest -v` for the scenario tests.
 
-## Progress and evidence
-
-Implementation and verification results will be added as work is completed. There are no measured benchmarks or public demo URLs to report yet.
+The public handler supports only predefined fictional scenarios. It stores no data and performs no external actions. It has not yet been deployed or verified.
 
 <!-- ecosystem-links:start -->
 ## Explore the ecosystem
