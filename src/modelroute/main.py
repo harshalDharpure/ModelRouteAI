@@ -1,11 +1,8 @@
 """Local experimental FastAPI gateway. Not suitable for public exposure."""
 from contextlib import asynccontextmanager
 import httpx
-from fastapi import FastAPI, HTTPException
-from .provider import ProviderUnavailable, complete
-from .schemas import ChatRequest
-
-OLLAMA_ENDPOINT = 'http://127.0.0.1:11434/v1/chat/completions'
+from fastapi import FastAPI
+from .api.chat import router as chat_router
 
 def create_app(transport=None):
     @asynccontextmanager
@@ -15,17 +12,11 @@ def create_app(transport=None):
             yield
 
     app = FastAPI(title='ModelRouteAI local gateway', lifespan=lifespan)
+    app.include_router(chat_router)
 
     @app.get('/health/live')
     async def live():
         return {'status': 'alive'}
-
-    @app.post('/v1/chat/completions')
-    async def chat(request: ChatRequest):
-        try:
-            return await complete(app.state.provider_client, OLLAMA_ENDPOINT, request.model_dump())
-        except ProviderUnavailable as error:
-            raise HTTPException(status_code=503, detail='Local inference provider unavailable') from error
 
     return app
 

@@ -12,6 +12,23 @@ Requires Python 3.10 or newer and no external dependencies. Run `python app.py`,
 
 An experimental FastAPI service can forward a non-streaming text chat request to a local Ollama server at `127.0.0.1:11434`. The server and a model must already be installed and running. This integration has been tested with a controlled HTTP fixture, not with an actual model. The gateway has no authentication and must only be bound to a trusted local interface.
 
+The current async gateway structure is:
+
+```text
+src/modelroute/
+    main.py                Application startup and health route
+    schemas.py             Chat request validation
+    api/chat.py            Chat endpoint
+    providers/ollama.py    Local provider adapter
+tests/
+    test_async_gateway.py  API and provider fixture tests
+docs/
+    research.md            Reference material
+    security.md            Security boundaries and gaps
+```
+
+The larger proposed architecture is a roadmap. Routing policies, streaming, authentication, persistent storage and the operations dashboard have not yet been built.
+
 Create a virtual environment and install the dependencies on Windows:
 
 ```powershell

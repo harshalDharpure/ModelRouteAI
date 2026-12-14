@@ -1,4 +1,4 @@
-"""Send chat requests to an operator-configured local OpenAI-compatible server."""
+"""Send chat requests to a local OpenAI-compatible Ollama server."""
 import json
 import httpx
 
