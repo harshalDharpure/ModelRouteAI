@@ -8,6 +8,28 @@ ModelRouteAI explores how an application can choose between inference backends a
 
 Requires Python 3.10 or newer and no external dependencies. Run `python app.py`, then open http://127.0.0.1:8000. Run `python -m unittest -v` for the scenario tests.
 
+## Async gateway experiment
+
+An experimental FastAPI service can forward a non-streaming text chat request to a local Ollama server at `127.0.0.1:11434`. The server and a model must already be installed and running. This integration has been tested with a controlled HTTP fixture, not with an actual model. The gateway has no authentication and must only be bound to a trusted local interface.
+
+Create a virtual environment and install the dependencies on Windows:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+$env:PYTHONPATH = 'src'
+.\.venv\Scripts\python.exe -m uvicorn modelroute.main:app --host 127.0.0.1 --port 8013
+```
+
+In another PowerShell window, using the name of a model you have installed in Ollama:
+
+```powershell
+$body = @{model='your-installed-model'; messages=@(@{role='user'; content='Hello'})} | ConvertTo-Json -Depth 5
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8013/v1/chat/completions -ContentType 'application/json' -Body $body
+```
+
+The async endpoint accepts only `model`, text `messages` and `stream: false`; unsupported fields are rejected. It has no streaming, API keys, quotas, routing policies, database, tenant isolation or production monitoring. `/health/live` reports that the process is running, not that the model provider is ready. To run all tests, use `.\.venv\Scripts\python.exe -m unittest -v`.
+
 ## Experimental local chat gateway
 
 `gateway.py` is a separate, local-only experiment alongside the original routing simulator. It forwards text-only, non-streaming chat completion requests to administrator-configured OpenAI-compatible HTTP endpoints, trying them in order when a provider fails. It does not generate answers by itself. An upstream model server must already be running; no provider is configured by default.
