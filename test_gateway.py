@@ -46,6 +46,20 @@ class GatewayTests(unittest.TestCase):
             with self.assertRaises(HTTPError) as error: self.post(data)
             self.assertEqual(error.exception.code, 400)
 
+    def test_content_type_required_and_request_id_returned(self):
+        data = {'model': 'local-model', 'messages': [{'role': 'user', 'content': 'hello'}]}
+        with self.post(data) as response:
+            self.assertEqual(len(response.headers['X-Request-ID']), 32)
+            self.assertEqual(response.headers['X-Content-Type-Options'], 'nosniff')
+        request = Request(self.url, data=json.dumps(data).encode(), headers={'Content-Type': 'text/plain'})
+        with self.assertRaises(HTTPError) as error: urlopen(request, timeout=3)
+        self.assertEqual(error.exception.code, 415)
+
+    def test_oversized_request_rejected(self):
+        data = {'model': 'm', 'messages': [{'role': 'user', 'content': 'x' * 70000}]}
+        with self.assertRaises(HTTPError) as error: self.post(data)
+        self.assertEqual(error.exception.code, 400)
+
     def test_no_provider_is_not_a_fake_answer(self):
         with self.assertRaises(RuntimeError): forward({'model': 'm'}, ())
 

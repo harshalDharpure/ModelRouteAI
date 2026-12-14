@@ -30,6 +30,8 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8012/v1/chat/completions -C
 
 Separate upstream URLs with commas to enable ordered fallback. The service binds to loopback, has no client authentication, and must not be exposed to an untrusted network. Configure upstream URLs only from trusted sources. Requests and responses are bounded in size; provider connections time out after five seconds. Client errors other than 429 stop fallback. A provider may process a request before a timeout triggers fallback, so repeated inference and costs are possible. The tests use a local fixture HTTP server; no real model has been verified.
 
+The gateway requires JSON requests, rejects transfer-encoded bodies, limits incoming request size and sets a socket timeout. Each response includes an `X-Request-ID` for client-side correlation. See [security boundaries and failure scenarios](docs/security.md).
+
 This is not a production gateway. Streaming, credentials, TLS configuration, cancellation, rate limits, quotas, caching, circuit breakers, provider health checks, token accounting, metrics and performance benchmarks are not implemented. See [research notes](docs/research.md).
 
 The public handler supports only predefined fictional scenarios. It stores no data and performs no external actions. On 13 December 2026, the public page and both predefined backend scenarios were checked. This is not a production system.

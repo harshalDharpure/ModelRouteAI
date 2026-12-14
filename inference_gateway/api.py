@@ -1,14 +1,21 @@
 """Local HTTP interface."""
 import json
 import os
+import socket
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .providers import forward
 from .validation import validate
 
 MAX_BODY = 64 * 1024
+REQUEST_TIMEOUT_SECONDS = 10
 
 class Handler(BaseHTTPRequestHandler):
     upstreams = ()
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(REQUEST_TIMEOUT_SECONDS)
+
     def log_message(self, format, *args):
         pass  # Do not log prompts or query strings.
 
@@ -18,6 +25,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', str(len(body)))
         self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('X-Request-ID', uuid.uuid4().hex)
         self.end_headers()
         self.wfile.write(body)
 
@@ -27,12 +36,19 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path != '/v1/chat/completions':
             return self.reply(404, {'error': 'Not found'})
+        if self.headers.get_content_type() != 'application/json':
+            return self.reply(415, {'error': 'Content-Type must be application/json'})
+        if self.headers.get('Transfer-Encoding'):
+            return self.reply(400, {'error': 'Transfer-Encoding is not supported'})
         try:
             length = int(self.headers.get('Content-Length', '0'))
             if length <= 0 or length > MAX_BODY:
                 raise ValueError('Invalid request size')
             data = json.loads(self.rfile.read(length))
             validate(data)
+        except (socket.timeout, TimeoutError):
+            self.close_connection = True
+            return self.reply(408, {'error': 'Request timed out'})
         except (ValueError, UnicodeDecodeError):
             return self.reply(400, {'error': 'Invalid request or unsupported options'})
         try:
