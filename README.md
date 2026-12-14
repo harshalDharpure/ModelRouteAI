@@ -12,7 +12,16 @@ Requires Python 3.10 or newer and no external dependencies. Run `python app.py`,
 
 `gateway.py` is a separate, local-only experiment alongside the original routing simulator. It forwards text-only, non-streaming chat completion requests to administrator-configured OpenAI-compatible HTTP endpoints, trying them in order when a provider fails. It does not generate answers by itself. An upstream model server must already be running; no provider is configured by default.
 
-The gateway code is organized by responsibility: `inference_gateway/api.py` handles HTTP, `validation.py` checks requests, and `providers.py` forwards requests and handles fallback. `gateway.py` remains the local entry point, and `test_gateway.py` exercises the components through local HTTP fixtures. The existing demo remains separate.
+The gateway code is organized by responsibility under `src/inference_gateway/`: `api.py` handles HTTP, `validation.py` checks requests, and `providers.py` forwards requests and handles fallback. `gateway.py` remains the local entry point, and `tests/test_gateway.py` exercises the components through local HTTP fixtures. The existing demo remains separate.
+
+```text
+src/inference_gateway/  Gateway HTTP, validation and providers
+tests/                  Automated demo and gateway tests
+docs/                   Research notes and security boundaries
+api/                    Serverless handler for the existing public demo
+gateway.py              Local gateway entry point
+app.py                  Local simulator entry point
+```
 
 In PowerShell, for a trusted local model server serving the chat endpoint:
 
