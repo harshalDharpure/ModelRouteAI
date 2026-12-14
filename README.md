@@ -8,6 +8,30 @@ Explore an illustrative model routing decision for available hardware.
 
 Requires Python 3.10 or newer and no external dependencies. Run `python app.py`, then open http://127.0.0.1:8000. Run `python -m unittest -v` for the scenario tests.
 
+## Experimental local chat gateway
+
+`gateway.py` is a separate, local-only experiment alongside the original routing simulator. It forwards text-only, non-streaming chat completion requests to administrator-configured OpenAI-compatible HTTP endpoints, trying them in order when a provider fails. It does not generate answers by itself. An upstream model server must already be running; no provider is configured by default.
+
+The gateway code is organized by responsibility: `inference_gateway/api.py` handles HTTP, `validation.py` checks requests, and `providers.py` forwards requests and handles fallback. `gateway.py` remains the local entry point, and `test_gateway.py` exercises the components through local HTTP fixtures. The existing demo remains separate.
+
+In PowerShell, for a trusted local model server serving the chat endpoint:
+
+```powershell
+$env:GATEWAY_UPSTREAMS = 'http://127.0.0.1:8001/v1/chat/completions'
+python gateway.py
+```
+
+In another PowerShell window:
+
+```powershell
+$body = @{model='your-local-model'; messages=@(@{role='user'; content='Hello'})} | ConvertTo-Json -Depth 5
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8012/v1/chat/completions -ContentType 'application/json' -Body $body
+```
+
+Separate upstream URLs with commas to enable ordered fallback. The service binds to loopback, has no client authentication, and must not be exposed to an untrusted network. Configure upstream URLs only from trusted sources. Requests and responses are bounded in size; provider connections time out after five seconds. Client errors other than 429 stop fallback. A provider may process a request before a timeout triggers fallback, so repeated inference and costs are possible. The tests use a local fixture HTTP server; no real model has been verified.
+
+This is not a production gateway. Streaming, credentials, TLS configuration, cancellation, rate limits, quotas, caching, circuit breakers, provider health checks, token accounting, metrics and performance benchmarks are not implemented. See [research notes](docs/research.md).
+
 The public handler supports only predefined fictional scenarios. It stores no data and performs no external actions. On 13 December 2026, the public page and both predefined backend scenarios were checked. This is not a production system.
 
 ## What to show an interviewer
